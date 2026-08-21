@@ -75,7 +75,10 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel = viewModel()) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddItemDialog = true }) {
+            FloatingActionButton(onClick = {
+                selectedStore = stores.find { it.id == selectedStoreId }
+                showAddItemDialog = true
+            }) {
                 Icon(Icons.Default.Add, contentDescription = "Add Item")
             }
         }
