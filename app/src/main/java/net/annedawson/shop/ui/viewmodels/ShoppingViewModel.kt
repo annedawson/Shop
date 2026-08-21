@@ -25,7 +25,7 @@ class ShoppingViewModel(private val repository: ShopRepository) : ViewModel() {
         _selectedStoreId
     ) { allItems, storeId ->
         if (storeId == null) {
-            allItems
+            allItems.sortedBy { it.name.lowercase() }
         } else {
             allItems.filter { it.storeId == storeId }
         }

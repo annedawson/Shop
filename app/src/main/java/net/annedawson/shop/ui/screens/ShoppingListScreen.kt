@@ -119,10 +119,33 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel = viewModel()) {
                     .padding(horizontal = 16.dp)
             ) {
                 items(items, key = { it.id }) { item ->
-                    ReorderableItem(reorderableLazyListState, key = item.id) { isDragging ->
-                        val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp)
-                        val interactionSource = remember { MutableInteractionSource() }
+                    if (selectedStoreId != null) {
+                        ReorderableItem(reorderableLazyListState, key = item.id) { isDragging ->
+                            val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp)
+                            val interactionSource = remember { MutableInteractionSource() }
 
+                            ShoppingListItem(
+                                item = item,
+                                storeName = stores.find { it.id == item.storeId }?.name ?: "Unknown",
+                                onCheckedChange = { isChecked ->
+                                    viewModel.toggleItemChecked(item, isChecked)
+                                },
+                                onDelete = {
+                                    viewModel.deleteItem(item)
+                                },
+                                onClick = {
+                                    editingItem = item
+                                    newItemName = item.name
+                                    newItemQuantity = item.quantity.toString()
+                                    selectedStore = stores.find { it.id == item.storeId }
+                                    showAddItemDialog = true
+                                },
+                                modifier = Modifier
+                                    .shadow(elevation)
+                                    .longPressDraggableHandle(interactionSource = interactionSource)
+                            )
+                        }
+                    } else {
                         ShoppingListItem(
                             item = item,
                             storeName = stores.find { it.id == item.storeId }?.name ?: "Unknown",
@@ -138,10 +161,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel = viewModel()) {
                                 newItemQuantity = item.quantity.toString()
                                 selectedStore = stores.find { it.id == item.storeId }
                                 showAddItemDialog = true
-                            },
-                            modifier = Modifier
-                                .shadow(elevation)
-                                .longPressDraggableHandle(interactionSource = interactionSource)
+                            }
                         )
                     }
                 }
