@@ -17,5 +17,6 @@ data class ShoppingItem(
     val name: String,
     val quantity: Int,
     val storeId: Long,
-    val isChecked: Boolean = false
+    val isChecked: Boolean = false,
+    val position: Int = 0
 )

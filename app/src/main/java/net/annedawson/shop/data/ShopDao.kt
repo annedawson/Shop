@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ShopDao {
-    @Query("SELECT * FROM shopping_items")
+    @Query("SELECT * FROM shopping_items ORDER BY position ASC")
     fun getAllItems(): Flow<List<ShoppingItem>>
 
     @Query("SELECT * FROM stores")
@@ -19,6 +19,9 @@ interface ShopDao {
 
     @Update
     suspend fun updateItem(item: ShoppingItem)
+
+    @Update
+    suspend fun updateItems(items: List<ShoppingItem>)
 
     @Delete
     suspend fun deleteItem(item: ShoppingItem)

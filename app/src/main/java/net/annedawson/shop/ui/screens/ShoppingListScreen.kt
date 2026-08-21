@@ -1,9 +1,12 @@
 package net.annedawson.shop.ui.screens
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -13,12 +16,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import net.annedawson.shop.data.ShoppingItem
 import net.annedawson.shop.data.Store
 import net.annedawson.shop.ui.theme.HighContrastTeal
 import net.annedawson.shop.ui.viewmodels.ShoppingViewModel
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,6 +32,11 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel = viewModel()) {
     val items by viewModel.items.collectAsState()
     val stores by viewModel.stores.collectAsState()
     val selectedStoreId by viewModel.selectedStoreId.collectAsState()
+
+    val lazyListState = rememberLazyListState()
+    val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        viewModel.moveItem(from.index, to.index)
+    }
     
     var showAddItemDialog by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<ShoppingItem?>(null) }
@@ -101,31 +112,40 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel = viewModel()) {
             }
 
             LazyColumn(
+                state = lazyListState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             ) {
-            items(items) { item ->
-                ShoppingListItem(
-                    item = item,
-                    storeName = stores.find { it.id == item.storeId }?.name ?: "Unknown",
-                    onCheckedChange = { isChecked ->
-                        viewModel.toggleItemChecked(item, isChecked)
-                    },
-                    onDelete = {
-                        viewModel.deleteItem(item)
-                    },
-                    onClick = {
-                        editingItem = item
-                        newItemName = item.name
-                        newItemQuantity = item.quantity.toString()
-                        selectedStore = stores.find { it.id == item.storeId }
-                        showAddItemDialog = true
+                items(items, key = { it.id }) { item ->
+                    ReorderableItem(reorderableLazyListState, key = item.id) { isDragging ->
+                        val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp)
+                        val interactionSource = remember { MutableInteractionSource() }
+
+                        ShoppingListItem(
+                            item = item,
+                            storeName = stores.find { it.id == item.storeId }?.name ?: "Unknown",
+                            onCheckedChange = { isChecked ->
+                                viewModel.toggleItemChecked(item, isChecked)
+                            },
+                            onDelete = {
+                                viewModel.deleteItem(item)
+                            },
+                            onClick = {
+                                editingItem = item
+                                newItemName = item.name
+                                newItemQuantity = item.quantity.toString()
+                                selectedStore = stores.find { it.id == item.storeId }
+                                showAddItemDialog = true
+                            },
+                            modifier = Modifier
+                                .shadow(elevation)
+                                .longPressDraggableHandle(interactionSource = interactionSource)
+                        )
                     }
-                )
+                }
             }
-        }
     }
 
     if (showManageStoresDialog) {
@@ -287,10 +307,11 @@ fun ShoppingListItem(
     storeName: String,
     onCheckedChange: (Boolean) -> Unit,
     onDelete: () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         onClick = onClick

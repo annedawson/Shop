@@ -49,7 +49,15 @@ class ShoppingViewModel(private val repository: ShopRepository) : ViewModel() {
 
     fun addItem(name: String, quantity: Int, storeId: Long) {
         viewModelScope.launch {
-            repository.insertItem(ShoppingItem(name = name, quantity = quantity, storeId = storeId))
+            // Use repository.allItems directly to get global max position, or items.value for filtered
+            // Global is better for consistent ordering.
+            // For now, let's just use the current items count as a simple heuristic
+            repository.insertItem(ShoppingItem(
+                name = name,
+                quantity = quantity,
+                storeId = storeId,
+                position = items.value.size
+            ))
         }
     }
 
@@ -74,6 +82,21 @@ class ShoppingViewModel(private val repository: ShopRepository) : ViewModel() {
     fun updateItem(item: ShoppingItem, name: String, quantity: Int, storeId: Long) {
         viewModelScope.launch {
             repository.updateItem(item.copy(name = name, quantity = quantity, storeId = storeId))
+        }
+    }
+
+    fun moveItem(fromIndex: Int, toIndex: Int) {
+        val currentItems = items.value.toMutableList()
+        if (fromIndex !in currentItems.indices || toIndex !in currentItems.indices) return
+
+        val item = currentItems.removeAt(fromIndex)
+        currentItems.add(toIndex, item)
+
+        viewModelScope.launch {
+            val updatedItems = currentItems.mapIndexed { index, shoppingItem ->
+                shoppingItem.copy(position = index)
+            }
+            repository.updateItems(updatedItems)
         }
     }
 
