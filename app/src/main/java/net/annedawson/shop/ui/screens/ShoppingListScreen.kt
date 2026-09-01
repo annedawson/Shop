@@ -58,8 +58,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel = viewModel()) {
                             modifier = Modifier.padding(end = 8.dp),
                             tint = HighContrastTeal
                         )
-                        Text("Big Shop") // change for
-                        // GitHub test on new T16 laptop
+                        Text("Shop") // revert from Big Shop
                     }
                 },
                 actions = {
